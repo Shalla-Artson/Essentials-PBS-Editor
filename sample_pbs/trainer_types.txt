@@ -1,0 +1,6 @@
+#-------------------------------
+[LEADER_Brock]
+Name = Gym Leader
+Gender = Male
+BaseMoney = 100
+PokeBall = POKEBALL

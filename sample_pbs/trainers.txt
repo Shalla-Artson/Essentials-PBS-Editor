@@ -1,0 +1,10 @@
+#-------------------------------
+[LEADER_Brock,Brock]
+Items = POTION,POTION
+LoseText = Very good.
+Pokemon = VULPIX,12
+    Item = ORANBERRY
+    IV = 20,20,20,20,20,20
+Pokemon = NINETALES,14   # ace
+    Name = Foxy
+    Shiny = true

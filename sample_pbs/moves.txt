@@ -1,0 +1,32 @@
+#-------------------------------
+[FACADE]
+Name = Facade
+Type = NORMAL
+Category = Physical
+Power = 70
+Accuracy = 100
+TotalPP = 20
+Target = NearOther
+FunctionCode = DoublePowerIfUserPoisonedBurnedParalyzed
+Flags = Contact,CanProtect
+Description = Its power doubles if the user is poisoned, burned, or paralyzed.
+#-------------------------------
+[FLAMETHROWER]
+Name = Flamethrower
+Type = FIRE
+Category = Special
+Power = 90
+Accuracy = 100
+TotalPP = 15
+Target = NearOther
+FunctionCode = BurnTarget
+EffectChance = 10
+#-------------------------------
+[TAILWHIP]
+Name = Tail Whip
+Type = NORMAL
+Category = Status
+Accuracy = 100
+TotalPP = 30
+Target = AllNearFoes
+FunctionCode = LowerTargetDefense1

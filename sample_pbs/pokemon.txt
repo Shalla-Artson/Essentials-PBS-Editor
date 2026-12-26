@@ -1,0 +1,16 @@
+#-------------------------------
+[VULPIX]
+Name = Vulpix
+Types = FIRE
+BaseStats = 38,41,40,65,50,65
+EVs = SPEED,1
+Moves = 1,TAILWHIP,20,FLAMETHROWER
+TutorMoves = FACADE,FLAMETHROWER
+Evolution = NINETALES,Item,FIRESTONE
+#-------------------------------
+[NINETALES]
+Name = Ninetales
+Types = FIRE
+BaseStats = 73,76,75,100,81,100
+Moves = 0,FLAMETHROWER,1,TAILWHIP
+WildItemUncommon = ORANBERRY

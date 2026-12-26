@@ -1,0 +1,7 @@
+#-------------------------------
+[002] # Lappet Town
+Land,21
+    60,VULPIX,5,7
+    40,VULPIX_1,6
+OldRod
+    100,NINETALES,16,19

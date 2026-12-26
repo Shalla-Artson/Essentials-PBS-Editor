@@ -1,0 +1,4 @@
+#-------------------------------
+[VULPIX,1]
+FormName = Alolan
+Types = NORMAL

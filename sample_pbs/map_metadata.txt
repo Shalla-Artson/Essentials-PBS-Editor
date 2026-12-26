@@ -1,0 +1,9 @@
+#-------------------------------
+[002]   # Lappet Town
+Name = Lappet Town
+Outdoor = true
+HealingSpot = 2,8,8
+#-------------------------------
+[005]   # Route 1
+Name = Route 1
+Outdoor = true

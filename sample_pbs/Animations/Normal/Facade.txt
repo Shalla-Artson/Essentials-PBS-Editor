@@ -1,0 +1,8 @@
+#-------------------------------
+[Move,FACADE]
+Name = Sample
+<User>
+    MoveX = 0,2,20,EaseOut
+    SetZ = 0,5
+<SE>
+    Play = 0,Hit,80
