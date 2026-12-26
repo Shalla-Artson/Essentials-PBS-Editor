@@ -75,3 +75,8 @@ Set the environment variable `PBS_DIR` to a real PBS folder to also run the roun
 - `pbs_editor/builtin_data.py`, `animation_data.py`: stock v22 values
 - `pbs_editor/workspace.py`, `state.py`: open files, edits and undo
 - `pbs_editor/ui/`: PyQt6 interface
+
+Tags: Pokemon Essentials, Pokémon Essentials, PBS, Editor, PBS Editor, v22, items.txt, items, move.txt, moves,
+pokemon.txt, pokémon.txt, pokemon, pokémon, pokemon_forms.txt, pokemon_forms, pokémon_forms, pokémon_forms.txt,
+regional_dexes.txt, regional_dexes, trainer_type.txt, trainer_types, trainers.txt, trainers, types.txt, types,
+version 22, version, 22
