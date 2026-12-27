@@ -1,4 +1,4 @@
-"""Detail form for the selected entry, including its blocks (Pokemon, Points, Particles...)."""
+"""Detail form for the selected entry, including its blocks (a trainer's Pokemon, encounter types)."""
 from __future__ import annotations
 
 from PyQt6.QtCore import Qt, pyqtSignal
@@ -7,7 +7,7 @@ from PyQt6.QtWidgets import (QFormLayout, QGroupBox, QHBoxLayout, QLabel, QLineE
 
 from ..access import (Part, Whole, add_block, block_labels, copy_block, move_block, remove_block)
 from ..document import PbsError
-from ..schema import ID_RE, default_text, split_values
+from ..schema import default_text, split_values
 from .widgets import ChoiceCombo, LongEdit, TupleEdit, install_filter, make_editor
 
 
@@ -56,9 +56,6 @@ class FieldForm(QWidget):
                 hint = f"uses the move's: {move}" if move else hint
             w.set_hint(hint)
             w.set_value(access.get(f) if access else None)
-            if f.when and section is not None:
-                here = "global" if section.id.strip("0") == "" else "player"
-                self.form.setRowVisible(w, f.when == here or access.get(f) is not None)
         self.access = access
 
     def reload_options(self) -> None:
@@ -141,19 +138,12 @@ class BlockEditor(QGroupBox):
 
     def _new_header(self) -> str:
         labels = block_labels(self.section, self.spec)
-        kind, refs = self.spec.kind, self.page.refs
-        if kind == "encounters":
+        refs = self.page.refs
+        if self.spec.kind == "encounters":
             used = {split_values(label)[0] for label in labels}
             return next((t for t in refs.options("@EncounterType") if t not in used), "Land")
-        if kind == "trainers":
-            level = (split_values(labels[-1]) + ["5", "5"])[1] if labels else "5"
-            return f"{next(iter(refs.entries('pokemon')), 'BULBASAUR')},{level}"
-        if kind == "town_map":
-            return "0,0,New point"
-        n = 1
-        while f"Particle {n}" in labels:
-            n += 1
-        return f"Particle {n}"
+        level = (split_values(labels[-1]) + ["5", "5"])[1] if labels else "5"
+        return f"{next(iter(refs.entries('pokemon')), 'BULBASAUR')},{level}"
 
     def add(self):
         if self.section is not None:

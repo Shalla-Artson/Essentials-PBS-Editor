@@ -1,0 +1,8 @@
+#-------------------------------
+[0]
+Home = 2,8,8,2
+StartItemStorage = POTION
+#-------------------------------
+[1]
+TrainerType = LEADER_Brock
+WalkCharset = trainer_POKEMONTRAINER_Red

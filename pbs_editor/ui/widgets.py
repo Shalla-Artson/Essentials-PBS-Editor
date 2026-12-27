@@ -10,8 +10,8 @@ from PyQt6.QtWidgets import (QAbstractItemView, QCheckBox, QComboBox, QCompleter
                              QVBoxLayout, QWidget)
 
 from ..references import scan_value
-from ..schema import (BOOL, CHOICE, COMMAND_FIELDS, COMMANDS, FLAGS, GRID, LIST, LONGTEXT, TUPLE,
-                      Field, parse_bool, split_flags, split_values)
+from ..schema import (BOOL, CHOICE, FLAGS, GRID, LIST, LONGTEXT, TUPLE, Field, parse_bool, split_flags,
+                      split_values)
 
 NUMBER_PATTERNS = {"i": "-?[0-9]*", "u": "[0-9]*", "v": "[0-9]*", "f": r"-?[0-9]*\.?[0-9]*"}
 _NOT_CLOSED = ("map", "functions")
@@ -250,7 +250,7 @@ class TupleEdit(QWidget):
         grid = QGridLayout(self)
         grid.setContentsMargins(0, 0, 0, 0)
         grid.setVerticalSpacing(1)
-        self.editors, self.captions = [], []
+        self.editors = []
         per_row = 3 if len(field.parts) > 4 else len(field.parts)
         for i in range(len(field.parts)):
             w = _part_editor(field, i, refs)
@@ -263,7 +263,6 @@ class TupleEdit(QWidget):
             wide = field.ref(i) or field.parts[i] in "sq"
             grid.setColumnStretch(column, max(grid.columnStretch(column), 3 if wide else 1))
             self.editors.append(w)
-            self.captions.append(label)
 
     def set_options(self, refs):
         for i, w in enumerate(self.editors):
@@ -277,9 +276,6 @@ class TupleEdit(QWidget):
         parts = split_values(value)
         for i, w in enumerate(self.editors):
             w.set_value(parts[i] if i < len(parts) else None)
-            if self.field.shown and i >= self.field.shown:
-                for x in (w, self.captions[i]):
-                    x.setVisible(len(parts) > self.field.shown)
 
     def set_hint(self, hint):
         self.setToolTip(f"{self.field.tip}\n{hint}".strip())
@@ -390,8 +386,7 @@ class _GridDelegate(QStyledItemDelegate):
         if ref:
             combo = ChoiceCombo(searchable=not ref.startswith("="), allow_new=allows_new(ref),
                                 parent=parent)
-            combo.set_options(self.grid.refs.options(ref) if ref != "commands"
-                              else {c: "" for c in COMMAND_FIELDS})
+            combo.set_options(self.grid.refs.options(ref))
             combo.edited.connect(lambda *_: self.commitData.emit(combo))
             return combo
         edit = QLineEdit(parent)
@@ -413,17 +408,16 @@ class _GridDelegate(QStyledItemDelegate):
 
 
 class GridEdit(QWidget):
-    """Rows of values: level-up moves, evolutions, encounter slots, particle commands..."""
+    """Rows of values: level-up moves, evolutions, encounter slots..."""
     edited = pyqtSignal(object, bool)
 
     def __init__(self, field: Field, refs, parent=None):
         super().__init__(parent)
         self.field, self.refs, self._value, self._loading = field, refs, None, False
-        self.commands = field.kind == COMMANDS
         # One free text per row (phone messages, Dex lines)
-        self.free_text = self.commands or len(field.parts) == 1
+        self.free_text = len(field.parts) == 1
         self._rows: list[str] = []      # the text of each row, exactly as in the file
-        columns = 2 if self.commands else len(field.parts)
+        columns = len(field.parts)
         self.table = QTableWidget(0, columns)
         self.table.setHorizontalHeaderLabels([field.label(i) for i in range(columns)])
         self.table.setItemDelegate(_GridDelegate(self))
@@ -432,7 +426,7 @@ class GridEdit(QWidget):
         self.table.verticalHeader().hide()
         header = self.table.horizontalHeader()
         header.setSectionResizeMode(QHeaderView.ResizeMode.Stretch)
-        for i, code in enumerate(field.parts if not self.commands else ""):
+        for i, code in enumerate(field.parts):
             if code.lower() in "iuvf" and not field.ref(i):
                 header.setSectionResizeMode(i, QHeaderView.ResizeMode.Interactive)
                 header.resizeSection(i, 75)
@@ -462,8 +456,6 @@ class GridEdit(QWidget):
 
     def cell_type(self, row, column) -> tuple[str | None, str]:
         """(where the choices come from, schema code) for one cell."""
-        if self.commands:
-            return ("commands", "s") if column == 0 else (None, "q")
         if self.free_text and self.field.repeat:
             return None, "q"            # a line that is itself a list
         ref = self.field.ref(column)
@@ -484,17 +476,12 @@ class GridEdit(QWidget):
         return [",".join(parts[i:i + n]) for i in range(0, len(parts), n)]
 
     def _cells(self, row: str) -> list[str]:
-        if self.commands:
-            name, _, rest = row.partition("=")
-            return [name.strip(), rest.strip()]
         if self.free_text:
             return [row]
         parts = split_values(row)
         return (parts + [""] * len(self.field.parts))[:len(self.field.parts)]
 
     def _join(self, cells: list[str]) -> str:
-        if self.commands:
-            return f"{cells[0]} = {cells[1]}"
         cells = list(cells)
         while len(cells) > 1 and not cells[-1]:
             cells.pop()
@@ -519,7 +506,7 @@ class GridEdit(QWidget):
                 if item is None:
                     self.table.setItem(r, c, item := QTableWidgetItem())
                 item.setText(text)
-                ref = None if self.commands else self.field.ref(c)
+                ref = self.field.ref(c)
                 item.setToolTip(self.refs.options(ref).get(text, "") if ref else text)
         self._loading = False
         self._resize()
@@ -545,8 +532,6 @@ class GridEdit(QWidget):
 
     # ---- buttons ----
     def _default_row(self) -> str:
-        if self.commands:
-            return "SetX = 0,0"
         cells = []
         for i, code in enumerate(self.field.parts):
             options = self.refs.options(self.field.ref(i))
@@ -736,7 +721,7 @@ def make_editor(field: Field, refs, kind: str) -> QWidget:
         w = ListEdit(field, refs, kind)
     elif k == TUPLE:
         w = TupleEdit(field, refs)
-    elif k in (GRID, COMMANDS):
+    elif k == GRID:
         w = GridEdit(field, refs)
     else:
         w = TextEdit("q" if field.repeat else field.parts)

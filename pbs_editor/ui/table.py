@@ -8,8 +8,8 @@ from PyQt6.QtWidgets import QLineEdit, QStyledItemDelegate
 
 from ..access import Whole, block_labels
 from ..document import PbsError
-from ..schema import (BOOL, CHOICE, COMMANDS, FLAGS, GRID, LIST, LONGTEXT, NUMBER, default_text,
-                      parse_bool, split_values)
+from ..schema import (BOOL, CHOICE, FLAGS, GRID, LIST, NUMBER, default_text, parse_bool,
+                      split_values)
 from ..validation import ERROR
 from .widgets import ChoiceCombo, allows_new, restrict
 
@@ -138,15 +138,12 @@ class RecordModel(QAbstractTableModel):
                 return ""       # the check box says it all
             if kind == BOOL and value is None:
                 return "default"
-            if kind == CHOICE and field.ref(0) == "map" and value:
-                name = self.page.refs.options("map").get(value)
-                return f"{value} - {name}" if name else value
             return (value or "")[:_CELL_LIMIT]
         if role == R.EditRole:
             return value or ""
         if role == SORT_ROLE:
             text = value or ""
-            if what == ID or kind == NUMBER or (field and field.ref(0) == "map"):
+            if what == ID or kind == NUMBER:
                 try:
                     return float(text) if text else float("-inf")
                 except ValueError:
@@ -210,10 +207,8 @@ class RecordFilter(QSortFilterProxyModel):
             if text is None:
                 parts = [section.header.value, section.header.suffix, *(ln.value for ln in section.body)]
                 text = section.cache["search"] = " ".join(parts).lower()
-            names = [i for i, c in enumerate(model.columns)
-                     if c[1] == MAP_NAME or (c[2] and c[2].ref(0) == "map")]
-            for i in names:
-                text += " " + (model.data(model.index(row, i)) or "")
+            if (names := [i for i, c in enumerate(model.columns) if c[1] == MAP_NAME]):
+                text += " " + (model.raw(row, names[0]) or "")
         text = text.lower()
         return all(w in text for w in self._words)
 
@@ -236,7 +231,7 @@ class RecordDelegate(QStyledItemDelegate):
         _, what, field = model.columns[index.column()]
         if what == ID:
             return QLineEdit(parent)
-        if what == BLOCKS or field.kind in (FLAGS, LIST, GRID, COMMANDS):
+        if what == BLOCKS or field.kind in (FLAGS, LIST, GRID):
             section = self.page.state.doc.sections[index.model().mapToSource(index).row()]
             QTimer.singleShot(0, lambda: self.form_requested.emit(section, field))
             return None

@@ -5,7 +5,8 @@ from pathlib import Path
 os.environ.setdefault("QT_QPA_PLATFORM", "offscreen")
 
 import pytest
-from PyQt6.QtCore import QSettings, Qt
+from PyQt6.QtCore import QEvent, QPoint, QPointF, QSettings, Qt
+from PyQt6.QtGui import QCursor, QEnterEvent
 from PyQt6.QtTest import QTest
 from PyQt6.QtWidgets import QApplication, QInputDialog, QMessageBox
 
@@ -57,7 +58,8 @@ def type_into(widget, text):
 # ---- tabs, opening and saving -----------------------------------------------------------
 def test_tabs(win):
     titles = [win.tabs.tabText(i) for i in range(win.tabs.count())]
-    assert titles[:3] == ["Items", "Moves", "Pokémon"] and "Animations" in titles
+    assert titles == ["Items", "Moves", "Pokémon", "Pokémon forms", "Types", "Trainers", "Trainer types",
+                      "Encounters", "Berry plants", "Regional Dexes"]
     before = {p: p.read_bytes() for p in win.workspace.folder.rglob("*.txt")}
     for kind in win.workspace.kinds():
         page = win.show_kind(kind)
@@ -101,6 +103,33 @@ def test_reload_keeps_the_tab(win):
     win.show_kind("encounters")
     win.reload()
     assert win.page.spec.kind == "encounters"
+
+
+def test_help(win):
+    def hover(button):
+        QCursor.setPos(button.mapToGlobal(button.rect().center()))
+        at = QPointF(8, 8)
+        QApplication.sendEvent(button, QEnterEvent(at, at, QPointF(button.mapToGlobal(QPoint(8, 8)))))
+    moves, items = win.tabs.widget(1).help_button, win.tabs.widget(0).help_button
+    hover(moves)
+    QTest.qWait(400)
+    assert win.help.isVisible() and win.tabs.currentIndex() == 0
+    assert "TotalPP" in win.help.view.toPlainText()
+    QApplication.sendEvent(moves, QEvent(QEvent.Type.Leave))
+    QCursor.setPos(win.help.geometry().center())
+    QTest.qWait(400)
+    assert win.help.isVisible()         # the mouse went into the help
+    QCursor.setPos(win.mapToGlobal(QPoint(5, win.height() - 5)))
+    QApplication.sendEvent(win.help, QEvent(QEvent.Type.Leave))
+    QTest.qWait(500)
+    assert not win.help.isVisible()
+    win.toggle_help()
+    assert win.help.button is items and "SellPrice" in win.help.view.toPlainText()
+    QTest.keyClick(win.page.table, Qt.Key.Key_Escape)
+    assert not win.help.isVisible()
+    win.toggle_help()
+    win.reload()
+    assert not win.help.isVisible()
 
 
 # ---- the form --------------------------------------------------------------------------------
@@ -207,15 +236,6 @@ def test_blocks(win):
     assert raw(p) == before and s is p.form.section
 
 
-def test_metadata_only_shows_relevant_fields(win, tmp_path):
-    (tmp_path / "PBS" / "metadata.txt").write_bytes(b"[0]\nHome = 2,1,1,2\n[1]\nWalkCharset = a\n")
-    win.reload()
-    p = win.show_kind("metadata")
-    form = p.form.fields.form
-    p.select(p.state.doc.sections[1])
-    assert form.isRowVisible(p.form.widgets["WalkCharset"]) and not form.isRowVisible(p.form.widgets["StartMoney"])
-
-
 # ---- the table ---------------------------------------------------------------------------------
 def test_table_cell_editing(win):
     p = win.page
@@ -255,10 +275,10 @@ def test_search(win):
     p.select(sec(p, "POTION"))
     type_into(p.form.widgets["Name"], "X")
     assert p.form.section.id == "POTION" and p.proxy.rowCount() == 2
-    connections = win.show_kind("map_connections")
-    connections.search.setText("lappet")
-    connections.apply_search()
-    assert connections.proxy.rowCount() == 2 and connections.proxy.index(0, 1).data() == "2 - Lappet Town"
+    encounters = win.show_kind("encounters")
+    encounters.search.setText("lappet")
+    encounters.apply_search()
+    assert encounters.proxy.rowCount() == 1 and encounters.proxy.index(0, 1).data() == "Lappet Town"
 
 
 def test_sort_is_view_only(win):
@@ -269,7 +289,7 @@ def test_sort_is_view_only(win):
     assert p.proxy.index(0, 0).data() == "REPEL"
 
 
-def test_add_duplicate_delete_undo(win, monkeypatch):
+def test_add_duplicate_delete_undo(win, tmp_path, monkeypatch):
     p, before = win.page, raw(win.page)
     p.select(sec(p, "POTION"))
     monkeypatch.setattr(QInputDialog, "getText", lambda *a, **k: ("SUPERPOTION", True))
@@ -282,9 +302,12 @@ def test_add_duplicate_delete_undo(win, monkeypatch):
     p.undo_redo(True)
     p.undo_redo(True)
     assert raw(p) == before and p.form.section.id == "POTION"
-    connections = win.show_kind("map_connections")
-    connections.add()
-    assert connections.model.rowCount() == 3 and connections.issues == []
+    (tmp_path / "PBS" / "a_pkmn.txt").write_bytes(b"VULPIX;;HARDY;HP;FACADE\n")
+    win.reload()
+    facility = win.show_kind("facility_pokemon")
+    facility.add()
+    assert facility.model.rowCount() == 2 and facility.issues == []
+    facility.state.undo_stack.setClean()
 
 
 # ---- links between tabs ----------------------------------------------------------------------------
@@ -315,6 +338,16 @@ def test_rename_updates_other_files(win, monkeypatch):
     pokemon.state.undo_stack.setClean()
 
 
+def test_rename_updates_files_without_a_tab(win, monkeypatch):
+    asked = []
+    monkeypatch.setattr(QMessageBox, "question", lambda *a, **k: asked.append(a[2]) or SB.Yes)
+    win.page.state.rename(sec(win.page, "POTION"), "POTION2")
+    QTest.qWait(20)
+    assert "metadata.txt can't be undone" in asked[0]
+    assert "metadata.txt" in [f.name for f in win.workspace.unsaved()] and win.save_all()
+    assert b"StartItemStorage = POTION2\n" in (win.workspace.folder / "metadata.txt").read_bytes()
+
+
 def test_bad_rename_is_rejected(win):
     p = win.page
     p.select(sec(p, "REPEL"))
@@ -333,12 +366,12 @@ def test_problems_of_all_files(win):
     assert win.page is p
 
 
-def test_animation_file_picker(win, tmp_path):
-    shutil.copy(SAMPLE / "Animations/Normal/Facade.txt", tmp_path / "PBS/Animations/Other.txt")
+def test_file_picker(win, tmp_path):
+    (tmp_path / "PBS" / "items_x.txt").write_bytes(b"[NEW]\nName = New\nPocket = Items\n")
     win.reload()
-    win.show_kind("animations")
-    win.tab.picker._choose("Other")
-    assert win.page.file.name == "Other" and win.page.model.rowCount() == 1
+    win.show_kind("items")
+    win.tab.picker._choose("items_x.txt")
+    assert win.page.file.name == "items_x.txt" and win.page.model.rowCount() == 1
 
 
 def test_dialogs(win):

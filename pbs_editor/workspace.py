@@ -7,7 +7,7 @@ from pathlib import Path
 from .document import PbsDocument, PbsError
 from .game_scripts import GameInfo, find_game_root, read_game_info
 from .references import References, base_kind
-from .schema import SPECS
+from .schema import IGNORED, SPECS
 from .state import EditorState
 
 
@@ -52,15 +52,11 @@ class Workspace:
 
     def _load(self) -> None:
         paths = sorted(self.folder.glob("*.txt"), key=lambda p: p.name.lower())
-        self.files = [OpenFile(p, p.name, base_kind(p)) for p in paths]
-        animations = self.folder / "Animations"
-        for p in sorted(animations.rglob("*.txt"), key=lambda p: str(p).lower()):
-            name = p.relative_to(animations).as_posix().removesuffix(".txt")
-            self.files.append(OpenFile(p, name, "animations"))
+        self.files = [OpenFile(p, p.name, kind) for p in paths if (kind := base_kind(p)) not in IGNORED]
 
     def kinds(self) -> dict[str, list[OpenFile]]:
-        """Files grouped by kind, in tab order; the main file (items.txt) comes first."""
-        groups = {k: [f for f in self.files if f.spec.kind == k] for k in SPECS}
+        """The files that have a tab, by kind and in tab order; the main file (items.txt) comes first."""
+        groups = {k: [f for f in self.files if f.spec.kind == k] for k, spec in SPECS.items() if spec.tab}
         for k, files in groups.items():
             files.sort(key=lambda f: f.path.stem.lower() != k)
         return {k: files for k, files in groups.items() if files}

@@ -5,15 +5,14 @@ import re
 from collections import Counter
 from dataclasses import dataclass
 
-from .access import Part as BlockPart, Whole, block_labels, block_starts
-from .document import COMMENT, HEADER, PROP, ROW, Section
+from .access import Part as BlockPart, block_labels
+from .document import COMMENT, PROP, ROW, Section
 from .references import References, scan_line, scan_value
-from .schema import ID_RE, MACHINE_USES, Field, Spec, parse_bool, split_flags, split_values
+from .schema import ID_RE, MACHINE_USES, Spec, parse_bool, split_flags, split_values
 
 ERROR, WARNING = "Error", "Warning"
 MAX_LEVEL, IV_LIMIT, EV_LIMIT, EV_TOTAL = 100, 31, 252, 510
 _NATURAL_GIFT = re.compile(r"^NaturalGift_(\w+?)_(\d+)$", re.I)
-_OPPOSITE = {"N": "S", "S": "N", "E": "W", "W": "E"}
 
 
 @dataclass(frozen=True, eq=False)
@@ -79,6 +78,8 @@ def validate_file(file, refs: References) -> list[Issue]:
     issues: list[Issue] = []
     if file.error:
         return [Issue(ERROR, None, "", file.error)]
+    if not spec.tab:
+        return []
     if spec.kind != "other":
         for line in doc.preamble:
             if line.kind not in (COMMENT, "blank"):
@@ -87,7 +88,7 @@ def validate_file(file, refs: References) -> list[Issue]:
     if spec.unique:
         counts = Counter(id_key(spec, s.id) for s in doc.sections)
         elsewhere = {id_key(spec, s.id): f.name for f in refs.files
-                     if f is not file and f.spec is spec and spec.kind != "animations"
+                     if f is not file and f.spec is spec
                      for s in f.state.doc.sections}
         for s in doc.sections:
             key = id_key(spec, s.id)
@@ -104,11 +105,6 @@ def validate_file(file, refs: References) -> list[Issue]:
                            lambda sev, key, msg, s=s, found=found: found.append(Issue(sev, s, key, msg)))
             cached = s.cache["issues"] = (stamp, found)
         issues += cached[1]
-    if spec.kind == "metadata":
-        ids = {id_key(spec, s.id) for f in refs.files if f.spec is spec for s in f.state.doc.sections}
-        for needed, what in ((0, "[0] (global settings)"), (1, "[1] (player character 1)")):
-            if (needed,) not in ids:
-                issues.append(Issue(ERROR, None, "", f"Section {what} is required."))
     return issues
 
 
@@ -151,7 +147,7 @@ def _check_body(spec, s, refs, add) -> None:
         if line.kind not in (PROP, ROW):
             continue
         if spec.block and spec.block.is_start(line):
-            in_block, where, seen = True, f" ({line.value.strip('<>')})", Counter()
+            in_block, where, seen = True, f" ({line.value})", Counter()
         field = spec.field_for(line)
         if field is None:
             if line.kind == ROW:
@@ -163,8 +159,6 @@ def _check_body(spec, s, refs, add) -> None:
         if not in_block and (field.name in sub_names or (spec.block and field.rows)
                              or (spec.block and line.key and field.multi and field.name not in spec.order)):
             add(ERROR, field.name, f"{field.name} must come after a {spec.block.header.name} line.")
-        if field.when and field.when != ("global" if s.id.strip("0") == "" else "player"):
-            add(WARNING, field.name, f"{field.name} has no effect in this section.")
         if line.kind == PROP and not field.multi and not (spec.block and field is spec.block.header):
             seen[field.name] += 1
             if seen[field.name] == 2:
@@ -262,22 +256,11 @@ def _check_encounters(spec, s, refs, add, file):
                 add(ERROR, "Slots", f"Level can't be higher than {MAX_LEVEL}: {line.value}")
 
 
-def _check_connections(spec, s, refs, add, file):
-    values = split_values(s.id)
-    if len(values) == 6 and _OPPOSITE.get(values[1][:1]) != values[4][:1]:
-        add(ERROR, "Side 2", f"Side 2 must be opposite to Side 1 ({values[1]} - {values[4]}).")
-
-
 def _check_dexes(spec, s, refs, add, file):
     counts = Counter(t for ln in s.body if ln.kind == ROW for t in split_values(ln.value))
     for species, n in counts.items():
         if n > 1:
             add(ERROR, "Species", f"{species} is listed {n} times in this Dex.")
-
-
-def _check_metadata(spec, s, refs, add, file):
-    if s.id.strip("0") == "" and not s.get("Home"):
-        add(ERROR, "Home", "Home is required in section 0.")
 
 
 def _check_facility_trainers(spec, s, refs, add, file):
@@ -287,20 +270,8 @@ def _check_facility_trainers(spec, s, refs, add, file):
         add(ERROR, "PokemonNos", f"{max(numbers)} is too high; the Pokémon file ends at {size - 1}.")
 
 
-def _check_animations(spec, s, refs, add, file):
-    names = Counter(label.strip() for label in block_labels(s, spec))
-    for name in ("User", "Target", "SE"):
-        if names[name] > 1:
-            add(ERROR, "Particle", f"There can be only one {name} particle.")
-    for name in ("User", "Target"):
-        if names[name] and parse_bool(s.get(f"No{name}")):
-            add(ERROR, f"No{name}", f"There is a {name} particle, but No{name} is true.")
-
-
 _CHECKS = {
     "items": _check_items, "moves": _check_moves, "trainer_types": _check_trainer_types,
     "trainers": _check_trainers, "encounters": _check_encounters,
-    "map_connections": _check_connections, "regional_dexes": _check_dexes,
-    "metadata": _check_metadata, "facility_trainers": _check_facility_trainers,
-    "animations": _check_animations,
+    "regional_dexes": _check_dexes, "facility_trainers": _check_facility_trainers,
 }

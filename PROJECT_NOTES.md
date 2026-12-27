@@ -7,7 +7,10 @@ Windows .exe editor (Python, PyQt6, PyInstaller) for Pokémon Essentials v22 PBS
 Later: help with RPG Maker XP Ruby scripts and plugins for Essentials v22.
 
 ## Done
-- One tab per kind of PBS file (24 tabs in the user's project), plus PBS/Animations.
+- One tab per kind of PBS file (17 tabs in the user's project), each with a ? that shows a legend.
+- Removed at the user's request: sprite metrics, map metadata, map connections, town map, metadata,
+  dungeon parameters, animations. pokemon_metrics, map_metadata and metadata are still read in the
+  background (specs with tab=False) for map names, "Used by" and renaming.
 - Unedited lines are written back byte for byte; .bak file on every save.
 - Dropdowns from the PBS files and Data/Scripts.rxdata; undo per file; Save / Save all.
 - Renaming an ID can update every PBS file that uses it.

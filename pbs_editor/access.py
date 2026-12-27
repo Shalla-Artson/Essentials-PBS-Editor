@@ -7,8 +7,8 @@ from __future__ import annotations
 
 from dataclasses import replace
 
-from .document import COMMENT, PROP, ROW, Line, PbsError, Section, clean_value, parse_line
-from .schema import COMMAND_FIELDS, COMMANDS, Field, Spec, spans
+from .document import COMMENT, PROP, ROW, Line, PbsError, Section, clean_value
+from .schema import Field, Spec, spans
 
 INDENT = "    "
 
@@ -43,10 +43,7 @@ class Whole:
             parts = [t for _, _, t in spans(s.header.value, self.spec.separator)]
             return parts[i] or None if i < len(parts) else None
         lo, hi, _ = self._bounds()
-        if field.kind == COMMANDS:
-            found = [f"{ln.key} = {ln.value}" for ln in s.body[lo:hi]
-                     if ln.kind == PROP and ln.key in COMMAND_FIELDS]
-        elif field.rows:
+        if field.rows:
             found = [ln.value for ln in s.body[lo:hi] if ln.kind == ROW]
         elif field.multi:
             found = [ln.value for ln in s.body[lo:hi] if ln.kind == PROP and ln.key == field.name]
@@ -62,11 +59,7 @@ class Whole:
         lo, hi, insert_hi = self._bounds()
         common = dict(newline=newline, lo=lo, hi=hi)
         values = value.split("\n") if value else []
-        if field.kind == COMMANDS:
-            s.set_lines(values, lambda ln: ln.kind == PROP and ln.key in COMMAND_FIELDS,
-                        lambda ln: f"{ln.key} = {ln.value}", self._build_command,
-                        "\0commands", self._order(), **common)
-        elif field.rows:
+        if field.rows:
             s.set_lines(values, lambda ln: ln.kind == ROW, lambda ln: ln.value, self._build_row,
                         **common)
         else:
@@ -93,15 +86,6 @@ class Whole:
             return replace(old, value=text)
         return Line(ROW, sibling.prefix if sibling and sibling.kind == ROW else self.indent, text)
 
-    def _build_command(self, text, old, sibling) -> Line:
-        line = parse_line(text)
-        if line.kind != PROP:
-            raise PbsError("A command needs a name and a value.")
-        like = old or sibling
-        indent = like.prefix[:len(like.prefix) - len(like.prefix.lstrip())] if like else INDENT
-        return replace(line, prefix=indent + line.prefix.lstrip(),
-                       suffix=old.suffix if old else "", eol=old.eol if old else "\n")
-
 
 class Part(Whole):
     """Block number n of a section."""
@@ -127,8 +111,7 @@ class Part(Whole):
 
     def get(self, field: Field) -> str | None:
         if field is self.spec.block.header:
-            value = self.section.body[self._header_index()].value
-            return value.strip("<> ") if self.spec.block.style == "angle" else value
+            return self.section.body[self._header_index()].value
         return super().get(field)
 
     def set(self, field: Field, value: str | None, newline: str) -> None:
@@ -138,16 +121,14 @@ class Part(Whole):
         value = clean_value(value)
         if not value:
             raise PbsError(f"{field.name} can't be empty.")
-        style = self.spec.block.style
-        if style == "bare" and value[:1].isdigit():
+        if self.spec.block.style == "bare" and value[:1].isdigit():
             raise PbsError("Choose an encounter type.")
         i = self._header_index()
-        self.section.body[i] = replace(self.section.body[i],
-                                       value=f"<{value}>" if style == "angle" else value)
+        self.section.body[i] = replace(self.section.body[i], value=value)
 
 
 def block_labels(section: Section, spec: Spec) -> list[str]:
-    return [section.body[i].value.strip("<>") for i in block_starts(section, spec)]
+    return [section.body[i].value for i in block_starts(section, spec)]
 
 
 def add_block(section: Section, spec: Spec, value: str, newline: str) -> int:
@@ -155,7 +136,7 @@ def add_block(section: Section, spec: Spec, value: str, newline: str) -> int:
     if block.style == "key":
         line = Line(PROP, f"{block.header.name} = ", value, key=block.header.name)
     else:
-        line = Line(ROW, "", f"<{value}>" if block.style == "angle" else value)
+        line = Line(ROW, "", value)
     section.body.append(replace(line, eol=newline))
     section.fix_line_ends(newline)
     return len(block_starts(section, spec)) - 1

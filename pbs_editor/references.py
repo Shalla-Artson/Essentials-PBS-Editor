@@ -6,22 +6,22 @@ from collections import defaultdict
 from dataclasses import dataclass
 from pathlib import Path
 
-from .access import Whole, block_starts
 from .document import Line, Section
 from .game_scripts import GameInfo
-from .schema import (CHOICES, FLAGS, ITEM_FLAGS, NUMBERED_POCKETS, SPECS, Field, Spec, spans,
-                     split_flags, split_values)
+from .help_data import FLAG_HELP
+from .schema import (CHOICES, IGNORED, NUMBERED_POCKETS, SPECS, Field, Spec, spans, split_flags,
+                     split_values)
 
 # Files whose sections define IDs that other files refer to.
 ID_KINDS = ("items", "moves", "pokemon", "abilities", "types", "trainer_types")
 _EVO_REFS = {"Item": "items", "Move": "moves", "Type": "types", "Species": "pokemon",
              "Ability": "abilities"}
-_BASES = sorted((k for k in SPECS if not k.startswith("facility_") and k not in ("animations", "other")),
+_BASES = sorted((*(k for k in SPECS if not k.startswith("facility_") and k != "other"), *IGNORED),
                 key=len, reverse=True)      # longest first: pokemon_forms_X isn't pokemon_X
 
 
 def base_kind(path) -> str:
-    """Which spec a file in the PBS folder uses, going by its name."""
+    """Which spec a file in the PBS folder uses, going by its name (or one of schema.IGNORED)."""
     stem = Path(path).stem.lower()
     for base in _BASES:
         if stem == base or stem.startswith(base + "_"):
@@ -78,7 +78,7 @@ def scan_line(spec: Spec, line: Line, game: GameInfo):
             out.append((field, *scan_value(field, text, game, start)))
         return out
     field = spec.field_for(line)
-    if field is None or line.value.startswith("<"):
+    if field is None:
         return []
     return [(field, *scan_value(field, line.value, game))]
 
@@ -239,7 +239,8 @@ class References:
     def flags(self, kind: str) -> list[str]:
         used = {flag for f in self.files if f.spec.kind == kind for s in f.state.doc.sections
                 for flag in split_flags(s.get("Flags"))}
-        return sorted(used | (set(ITEM_FLAGS) if kind == "items" else set()), key=str.lower)
+        built_in = {f for f in FLAG_HELP.get(kind, {}) if not f.endswith("_N")}
+        return sorted(used | built_in, key=str.lower)
 
     # ---- checks --------------------------------------------------------------
     def known(self, ref: str | None) -> dict | set | None:

@@ -1,15 +1,16 @@
 from __future__ import annotations
 
-from pathlib import Path
 
 from PyQt6.QtCore import QSettings, Qt, QTimer
 from PyQt6.QtGui import QAction, QKeySequence
-from PyQt6.QtWidgets import (QApplication, QCheckBox, QDockWidget, QFileDialog, QLabel, QMainWindow, QMenu,
-                             QMessageBox, QTabWidget, QToolButton, QTreeWidget, QTreeWidgetItem,
-                             QVBoxLayout, QWidget)
+from PyQt6.QtWidgets import (QApplication, QCheckBox, QDockWidget, QFileDialog, QMainWindow, QMenu, QMessageBox,
+                             QTabBar, QTabWidget, QToolButton, QTreeWidget, QTreeWidgetItem, QVBoxLayout,
+                             QWidget)
 
+from ..help import help_html
 from ..validation import ERROR, validate_file
 from ..workspace import Workspace, find_pbs_folder
+from .help_popup import HelpButton, HelpPopup
 from .page import EditorPage, KindTab
 
 SB = QMessageBox.StandardButton
@@ -25,6 +26,7 @@ class MainWindow(QMainWindow):
         self.tabs = QTabWidget()
         self.tabs.setUsesScrollButtons(True)
         self.tabs.currentChanged.connect(self._tab_changed)
+        self.help = HelpPopup(self)
         self.tab_menu = QMenu(self)
         self.tab_menu.aboutToShow.connect(self._fill_tab_menu)
         button = QToolButton(text="All tabs", popupMode=QToolButton.ToolButtonPopupMode.InstantPopup)
@@ -71,7 +73,7 @@ class MainWindow(QMainWindow):
 
         bar = self.addToolBar("Main")
         bar.setObjectName("Main")
-        file, edit, view = (self.menuBar().addMenu(t) for t in ("&File", "&Edit", "&View"))
+        file, edit, view, help_ = (self.menuBar().addMenu(t) for t in ("&File", "&Edit", "&View", "&Help"))
         act(file, "Open folder...", self.open_folder_dialog, "Ctrl+O", True)
         act(file, "Reload from disk", self.reload, "F5")
         file.addSeparator()
@@ -96,6 +98,7 @@ class MainWindow(QMainWindow):
         act(view, "Next tab", lambda: self._step_tab(1), "Ctrl+PgDown")
         act(view, "Previous tab", lambda: self._step_tab(-1), "Ctrl+PgUp")
         view.addAction(self.issue_dock.toggleViewAction())
+        act(help_, "Help for this tab", self.toggle_help, "F1")
 
     # ---- tabs ------------------------------------------------------------------
     @property
@@ -129,7 +132,20 @@ class MainWindow(QMainWindow):
         for i in range(self.tabs.count()):
             self.tab_menu.addAction(self.tabs.tabText(i), lambda i=i: self.tabs.setCurrentIndex(i))
 
+    def _add_tab(self, tab: KindTab):
+        spec = tab.files[0].spec
+        i, refs = self.tabs.addTab(tab, spec.title), self.workspace.refs
+        tab.help_button = HelpButton(self.help, lambda: help_html(spec.kind, refs))
+        self.tabs.tabBar().setTabButton(i, QTabBar.ButtonPosition.RightSide, tab.help_button)
+
+    def toggle_help(self):
+        if self.help.isVisible():
+            self.help.hide()
+        elif self.tab:
+            self.help.open(self.tab.help_button)
+
     def _tab_changed(self, _index=None):
+        self.help.hide()
         old = getattr(self, "_last_tab", None)
         if old is not None and old is not self.tab and (page := old.pages.get(id(old.current))):
             page.commit()
@@ -176,6 +192,8 @@ class MainWindow(QMainWindow):
 
     def _load(self, workspace, kinds):
         self.tabs.blockSignals(True)
+        self.help.hide()
+        self.help.button = None
         self._last_tab = None
         while self.tabs.count():
             old = self.tabs.widget(0)
@@ -184,12 +202,12 @@ class MainWindow(QMainWindow):
         self.workspace.silence()
         self.workspace = workspace
         for files in kinds.values():
-            self.tabs.addTab(KindTab(files, workspace, self._connect_page), files[0].spec.title)
-            for f in files:
-                f.state.undo_stack.indexChanged.connect(self._update_actions)
-                f.state.undo_stack.cleanChanged.connect(self._update_actions)
-                f.state.renamed.connect(lambda old, new, f=f: QTimer.singleShot(
-                    0, lambda: self.offer_rename(f, old, new)))
+            self._add_tab(KindTab(files, workspace, self._connect_page))
+        for f in workspace.files:
+            f.state.undo_stack.indexChanged.connect(self._update_actions)
+            f.state.undo_stack.cleanChanged.connect(self._update_actions)
+            f.state.renamed.connect(lambda old, new, f=f: QTimer.singleShot(
+                0, lambda: self.offer_rename(f, old, new)))
         for tab in (self.tabs.widget(i) for i in range(self.tabs.count())):
             tab.page_changed.connect(self._refresh_page)
         self.tabs.blockSignals(False)
@@ -263,10 +281,13 @@ class MainWindow(QMainWindow):
             return
         files = list(dict.fromkeys(f for f, _, _ in uses))
         listing = "\n".join(f"{f.name}: {sum(u[0] is f for u in uses)}" for f in files[:15])
+        hidden = [f.name for f in files if not f.spec.tab]
+        note = (f"\n\n{', '.join(hidden)} can't be undone, as there is no tab for it. Rename {new} back "
+                "to change it back.") if hidden else ""
         if QMessageBox.question(
                 self, "Update other files?", f"{old} is now {new}. These files still use {old}:\n\n"
                 f"{listing}\n\nChange it there too? You can still undo this in each tab, and nothing is "
-                "saved until you save.", SB.Yes | SB.No, SB.Yes) != SB.Yes:
+                f"saved until you save.{note}", SB.Yes | SB.No, SB.Yes) != SB.Yes:
             return
         for f in files:
             f.state.replace_refs(kind, old, new, self.workspace.game)

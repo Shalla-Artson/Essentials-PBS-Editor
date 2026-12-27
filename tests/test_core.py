@@ -7,8 +7,9 @@ import pytest
 from pbs_editor.access import Part, Whole, add_block, block_labels, block_starts, move_block, remove_block
 from pbs_editor.document import PbsDocument, PbsError
 from pbs_editor.references import base_kind, replace_refs
-from pbs_editor.schema import (COMMANDS, GRID, ITEMS, LIST, SPECS, TUPLE, default_text, spans,
-                               split_values)
+from pbs_editor.help import help_html
+from pbs_editor.help_data import FLAG_HELP, INTRO, MEANINGS, NOTES
+from pbs_editor.schema import GRID, ITEMS, LIST, SPECS, TUPLE, default_text, spans, split_values
 from pbs_editor.validation import validate_file
 from pbs_editor.workspace import OpenFile, Workspace, find_pbs_folder
 
@@ -89,15 +90,15 @@ def test_insert_at_end_without_final_newline():
 
 
 def test_list_file_lines():
-    data = (SAMPLE / "map_connections.txt").read_bytes()
+    data = b"# Pokemon\nP;I;HARDY;HP,ATK;M,N\n# second\nQ;;BOLD;HP;M"
     doc = PbsDocument.from_bytes(data, records=True)
-    spec = SPECS["map_connections"]
+    spec = SPECS["facility_pokemon"]
     row = Whole(doc.sections[1], spec)
-    assert [row.get(f) for f in spec.fields] == ["5", "S", "4", "2", "N", "0"]
-    row.set(spec.fields[2], "9", "\n")
-    assert doc.to_bytes() == data.replace(b"\n5,S,4", b"\n5,S,9")
+    assert [row.get(f) for f in spec.fields] == ["Q", None, "BOLD", "HP", "M"]
+    row.set(spec.fields[1], "I", "\n")
+    assert doc.to_bytes() == data.replace(b"Q;;", b"Q;I;")
     doc.remove(doc.sections[1])         # takes its own description along
-    assert doc.to_bytes() == data[:data.index(b"# Route 1")]
+    assert doc.to_bytes() == data[:data.index(b"# second")]
 
 
 def test_bad_input(tmp_path):
@@ -132,7 +133,6 @@ def test_field_kinds():
     kinds = {f.name: f.kind for f in SPECS["pokemon"].fields}
     assert kinds["Moves"] == kinds["Evolution"] == GRID and kinds["TutorMoves"] == LIST
     assert kinds["BaseStats"] == TUPLE
-    assert SPECS["animations"].block.fields[-1].kind == COMMANDS
 
 
 def test_repeated_property_keeps_other_lines():
@@ -160,8 +160,7 @@ def test_new_lines_match_the_file(folder):
         if spec.block:
             add_block(s, spec, "A", doc.newline)
             for field in spec.block.fields:
-                value = "SetX = 1,1" if field.kind == COMMANDS else "1,A,1"
-                Part(s, spec, len(block_starts(s, spec)) - 1).set(field, value, doc.newline)
+                Part(s, spec, len(block_starts(s, spec)) - 1).set(field, "1,A,1", doc.newline)
         data = doc.to_bytes()
         assert data.count(b"\n") == data.count(b"\r\n"), f.name
 
@@ -191,7 +190,7 @@ def test_trainer_blocks():
     assert doc.to_bytes() == before
 
 
-def test_encounter_and_particle_blocks():
+def test_encounter_blocks():
     spec = SPECS["encounters"]
     data = (SAMPLE / "encounters.txt").read_bytes()
     doc = PbsDocument.from_bytes(data)
@@ -199,15 +198,6 @@ def test_encounter_and_particle_blocks():
     assert slots.get(spec.block.fields[0]) == "60,VULPIX,5,7\n40,VULPIX_1,6"
     slots.set(spec.block.fields[0], "60,VULPIX,5,7\n40,VULPIX_1,6\n1,NINETALES,9", "\n")
     assert doc.to_bytes() == data.replace(b"_1,6\n", b"_1,6\n    1,NINETALES,9\n")
-
-    spec = SPECS["animations"]
-    data = (SAMPLE / "Animations/Normal/Facade.txt").read_bytes()
-    doc = PbsDocument.from_bytes(data)
-    user, commands = Part(doc.sections[0], spec, 0), spec.block.fields[-1]
-    assert user.get(spec.block.header) == "User"
-    assert user.get(commands) == "MoveX = 0,2,20,EaseOut\nSetZ = 0,5"
-    user.set(commands, "MoveX = 0,2,20,EaseOut\nSetY = 1,1\nSetZ = 0,5", "\n")
-    assert doc.to_bytes() == data.replace(b"    SetZ", b"    SetY = 1,1\n    SetZ")
 
 
 @pytest.mark.parametrize("folder", FOLDERS)
@@ -248,7 +238,7 @@ def test_references():
     assert refs.options("@BagPocket")["KeyItems"] == "Key Items"
     assert refs.describe_uses("items", "FIRESTONE") == ["pokemon.txt [VULPIX] Evolution"]
     assert {f.name for f, _, _ in refs.uses("pokemon", "VULPIX")} == {
-        "pokemon_forms.txt", "trainers.txt", "encounters.txt", "regional_dexes.txt"}
+        "pokemon_forms.txt", "trainers.txt", "encounters.txt", "regional_dexes.txt", "pokemon_metrics.txt"}
 
 
 def test_replace_refs():
@@ -262,6 +252,46 @@ def test_replace_refs():
     assert after["regional_dexes.txt"] == before["regional_dexes.txt"].replace("VULPIX", "FOXY")
     assert "[FOXY,1]" in after["pokemon_forms.txt"] and "Pokemon = FOXY,12" in after["trainers.txt"]
     assert after["items.txt"] == before["items.txt"]
+    assert "[FOXY]" in after["pokemon_metrics.txt"] and "[FOXY,1]" in after["pokemon_metrics.txt"]
+
+
+def test_files_without_a_tab(tmp_path):
+    """Some files aren't opened at all; others are only read and updated in the background."""
+    for name in ("town_map.txt", "town_map_x.txt", "map_connections.txt", "dungeon_parameters.txt",
+                 "Animations/Move/Tackle.txt"):
+        put(tmp_path, name, "[0]\n")
+    put(tmp_path, "metadata.txt", "[1]\nFoo = a, b\nStartItemStorage = NOPE,POTION\n")
+    put(tmp_path, "items.txt", "[POTION]\nPocket = Medicine\nName = Potion\n")
+    ws = Workspace(tmp_path)
+    assert [f.name for f in ws.files] == ["items.txt", "metadata.txt"] and list(ws.kinds()) == ["items"]
+    assert ws.refs.describe_uses("items", "POTION") == ["metadata.txt [1] StartItemStorage"]
+    assert issues(ws, "metadata.txt") == set()
+
+
+# ---- help --------------------------------------------------------------------------------
+@pytest.mark.parametrize("folder", FOLDERS)
+def test_help_covers_every_tab_and_property(folder):
+    refs = Workspace(folder).refs
+    for kind, spec in SPECS.items():
+        if not spec.tab:
+            continue
+        html = help_html(kind, refs)
+        assert INTRO[kind] and kind in NOTES
+        for f in (*spec.fields, *((spec.block.header, *spec.block.fields) if spec.block else ())):
+            assert f.tip and f"<b>{f.name}</b>" in html, (kind, f.name)
+        assert all(f"<b>{flag}</b>" in html for flag in FLAG_HELP.get(kind, {}))
+    for name, meanings in MEANINGS.items():
+        assert not meanings.keys() - refs.options("@" + name).keys(), name
+    assert not refs.options("@Evolution").keys() - MEANINGS["Evolution"].keys()
+
+
+def test_help_shows_what_plugins_and_files_add(tmp_path):
+    put(tmp_path, "items.txt", "[A]\nFlags = fling_30,NaturalGift_FIRE_60,Mine\n")
+    refs = Workspace(tmp_path).refs
+    refs.game.registry["BagPocket"] = {"Mine": "My pocket"}
+    html = help_html("items", refs)
+    assert "Also in your files: Mine." in html and "Mine (My pocket)" in html
+    assert "Mulch" in refs.flags("items") and "Fling_N" not in refs.flags("items")
 
 
 @pytest.mark.parametrize("packed", [True, False])
@@ -327,9 +357,7 @@ def test_other_checks(tmp_path):
                                   "  # fine here\n EV = 252,252,252\n Ball = POTION\n IV = 32\n"
                                   "[LEADER_Brock,B,0]\nPokemon = VULPIX,5\n[NOBODY,C]\nPokemon = VULPIX\n")
     put(tmp_path, "encounters.txt", "[1]\nLand\n 5,VULPIX,9,3\n 5,NOBODY,1\nSky\n")
-    put(tmp_path, "map_connections.txt", "1,N,0,2,N,0\n1,N,0\n")
     put(tmp_path, "regional_dexes.txt", "[0]\nVULPIX,VULPIX\n")
-    put(tmp_path, "metadata.txt", "[1]\nStartMoney = 5\n")
     put(tmp_path, "pokemon_forms.txt", "[VULPIX,0]\n[VULPIX]\n")
     ws = Workspace(tmp_path)
     assert issues(ws, "moves_x.txt") == {("A", "Power"), ("FACADE", "ID")}
@@ -338,9 +366,7 @@ def test_other_checks(tmp_path):
         ("LEADER_Brock,B", "EV"), ("LEADER_Brock,B", "Ball"), ("LEADER_Brock,B", "IV"),
         ("LEADER_Brock,B", "ID"), ("LEADER_Brock,B,0", "ID"), ("NOBODY,C", "ID"), ("NOBODY,C", "Pokemon")}
     assert issues(ws, "encounters.txt") == {("1", "Slots"), ("1", "Type")}
-    assert {k for _, k in issues(ws, "map_connections.txt")} == {"Side 2", "Map 2", "Offset 2"}
     assert issues(ws, "regional_dexes.txt") == {("0", "Species")}
-    assert issues(ws, "metadata.txt") == {("", ""), ("1", "StartMoney")}
     assert issues(ws, "pokemon_forms.txt") == {("VULPIX,0", "ID"), ("VULPIX", "ID")}
 
 

@@ -1,6 +1,8 @@
-('C:\\Users\\PETER\\Desktop\\pbs_editor\\build\\PBSEditor\\PYZ-00.pyz',
+('C:\\Users\\PETER\\Desktop\\pbs_editor (tabs '
+ 'removed)\\pbs_editor\\build\\PBSEditor\\PYZ-00.pyz',
  [('PyQt6',
-   'C:\\Users\\PETER\\Desktop\\pbs_editor\\.venv\\Lib\\site-packages\\PyQt6\\__init__.py',
+   'C:\\Users\\PETER\\Desktop\\pbs_editor (tabs '
+   'removed)\\pbs_editor\\.venv\\Lib\\site-packages\\PyQt6\\__init__.py',
    'PYMODULE'),
   ('__future__', 'C:\\Python315\\Lib\\__future__.py', 'PYMODULE'),
   ('_ast_unparse', 'C:\\Python315\\Lib\\_ast_unparse.py', 'PYMODULE'),
@@ -12,10 +14,12 @@
   ('_pydatetime', 'C:\\Python315\\Lib\\_pydatetime.py', 'PYMODULE'),
   ('_pydecimal', 'C:\\Python315\\Lib\\_pydecimal.py', 'PYMODULE'),
   ('_pyi_rth_utils',
-   'C:\\Users\\PETER\\Desktop\\pbs_editor\\.venv\\Lib\\site-packages\\PyInstaller\\fake-modules\\_pyi_rth_utils\\__init__.py',
+   'C:\\Users\\PETER\\Desktop\\pbs_editor (tabs '
+   'removed)\\pbs_editor\\.venv\\Lib\\site-packages\\PyInstaller\\fake-modules\\_pyi_rth_utils\\__init__.py',
    'PYMODULE'),
   ('_pyi_rth_utils.qt',
-   'C:\\Users\\PETER\\Desktop\\pbs_editor\\.venv\\Lib\\site-packages\\PyInstaller\\fake-modules\\_pyi_rth_utils\\qt.py',
+   'C:\\Users\\PETER\\Desktop\\pbs_editor (tabs '
+   'removed)\\pbs_editor\\.venv\\Lib\\site-packages\\PyInstaller\\fake-modules\\_pyi_rth_utils\\qt.py',
    'PYMODULE'),
   ('_strptime', 'C:\\Python315\\Lib\\_strptime.py', 'PYMODULE'),
   ('_threading_local', 'C:\\Python315\\Lib\\_threading_local.py', 'PYMODULE'),
@@ -87,6 +91,8 @@
   ('glob', 'C:\\Python315\\Lib\\glob.py', 'PYMODULE'),
   ('gzip', 'C:\\Python315\\Lib\\gzip.py', 'PYMODULE'),
   ('hashlib', 'C:\\Python315\\Lib\\hashlib.py', 'PYMODULE'),
+  ('html', 'C:\\Python315\\Lib\\html\\__init__.py', 'PYMODULE'),
+  ('html.entities', 'C:\\Python315\\Lib\\html\\entities.py', 'PYMODULE'),
   ('http', 'C:\\Python315\\Lib\\http\\__init__.py', 'PYMODULE'),
   ('http.client', 'C:\\Python315\\Lib\\http\\client.py', 'PYMODULE'),
   ('http.cookiejar', 'C:\\Python315\\Lib\\http\\cookiejar.py', 'PYMODULE'),
@@ -169,55 +175,80 @@
   ('pathlib', 'C:\\Python315\\Lib\\pathlib\\__init__.py', 'PYMODULE'),
   ('pathlib._os', 'C:\\Python315\\Lib\\pathlib\\_os.py', 'PYMODULE'),
   ('pbs_editor',
-   'C:\\Users\\PETER\\Desktop\\pbs_editor\\pbs_editor\\__init__.py',
+   'C:\\Users\\PETER\\Desktop\\pbs_editor (tabs '
+   'removed)\\pbs_editor\\pbs_editor\\__init__.py',
    'PYMODULE'),
   ('pbs_editor.access',
-   'C:\\Users\\PETER\\Desktop\\pbs_editor\\pbs_editor\\access.py',
-   'PYMODULE'),
-  ('pbs_editor.animation_data',
-   'C:\\Users\\PETER\\Desktop\\pbs_editor\\pbs_editor\\animation_data.py',
+   'C:\\Users\\PETER\\Desktop\\pbs_editor (tabs '
+   'removed)\\pbs_editor\\pbs_editor\\access.py',
    'PYMODULE'),
   ('pbs_editor.builtin_data',
-   'C:\\Users\\PETER\\Desktop\\pbs_editor\\pbs_editor\\builtin_data.py',
+   'C:\\Users\\PETER\\Desktop\\pbs_editor (tabs '
+   'removed)\\pbs_editor\\pbs_editor\\builtin_data.py',
    'PYMODULE'),
   ('pbs_editor.document',
-   'C:\\Users\\PETER\\Desktop\\pbs_editor\\pbs_editor\\document.py',
+   'C:\\Users\\PETER\\Desktop\\pbs_editor (tabs '
+   'removed)\\pbs_editor\\pbs_editor\\document.py',
    'PYMODULE'),
   ('pbs_editor.game_scripts',
-   'C:\\Users\\PETER\\Desktop\\pbs_editor\\pbs_editor\\game_scripts.py',
+   'C:\\Users\\PETER\\Desktop\\pbs_editor (tabs '
+   'removed)\\pbs_editor\\pbs_editor\\game_scripts.py',
+   'PYMODULE'),
+  ('pbs_editor.help',
+   'C:\\Users\\PETER\\Desktop\\pbs_editor (tabs '
+   'removed)\\pbs_editor\\pbs_editor\\help.py',
+   'PYMODULE'),
+  ('pbs_editor.help_data',
+   'C:\\Users\\PETER\\Desktop\\pbs_editor (tabs '
+   'removed)\\pbs_editor\\pbs_editor\\help_data.py',
    'PYMODULE'),
   ('pbs_editor.references',
-   'C:\\Users\\PETER\\Desktop\\pbs_editor\\pbs_editor\\references.py',
+   'C:\\Users\\PETER\\Desktop\\pbs_editor (tabs '
+   'removed)\\pbs_editor\\pbs_editor\\references.py',
    'PYMODULE'),
   ('pbs_editor.schema',
-   'C:\\Users\\PETER\\Desktop\\pbs_editor\\pbs_editor\\schema.py',
+   'C:\\Users\\PETER\\Desktop\\pbs_editor (tabs '
+   'removed)\\pbs_editor\\pbs_editor\\schema.py',
    'PYMODULE'),
   ('pbs_editor.state',
-   'C:\\Users\\PETER\\Desktop\\pbs_editor\\pbs_editor\\state.py',
+   'C:\\Users\\PETER\\Desktop\\pbs_editor (tabs '
+   'removed)\\pbs_editor\\pbs_editor\\state.py',
    'PYMODULE'),
   ('pbs_editor.ui',
-   'C:\\Users\\PETER\\Desktop\\pbs_editor\\pbs_editor\\ui\\__init__.py',
+   'C:\\Users\\PETER\\Desktop\\pbs_editor (tabs '
+   'removed)\\pbs_editor\\pbs_editor\\ui\\__init__.py',
    'PYMODULE'),
   ('pbs_editor.ui.form',
-   'C:\\Users\\PETER\\Desktop\\pbs_editor\\pbs_editor\\ui\\form.py',
+   'C:\\Users\\PETER\\Desktop\\pbs_editor (tabs '
+   'removed)\\pbs_editor\\pbs_editor\\ui\\form.py',
+   'PYMODULE'),
+  ('pbs_editor.ui.help_popup',
+   'C:\\Users\\PETER\\Desktop\\pbs_editor (tabs '
+   'removed)\\pbs_editor\\pbs_editor\\ui\\help_popup.py',
    'PYMODULE'),
   ('pbs_editor.ui.main_window',
-   'C:\\Users\\PETER\\Desktop\\pbs_editor\\pbs_editor\\ui\\main_window.py',
+   'C:\\Users\\PETER\\Desktop\\pbs_editor (tabs '
+   'removed)\\pbs_editor\\pbs_editor\\ui\\main_window.py',
    'PYMODULE'),
   ('pbs_editor.ui.page',
-   'C:\\Users\\PETER\\Desktop\\pbs_editor\\pbs_editor\\ui\\page.py',
+   'C:\\Users\\PETER\\Desktop\\pbs_editor (tabs '
+   'removed)\\pbs_editor\\pbs_editor\\ui\\page.py',
    'PYMODULE'),
   ('pbs_editor.ui.table',
-   'C:\\Users\\PETER\\Desktop\\pbs_editor\\pbs_editor\\ui\\table.py',
+   'C:\\Users\\PETER\\Desktop\\pbs_editor (tabs '
+   'removed)\\pbs_editor\\pbs_editor\\ui\\table.py',
    'PYMODULE'),
   ('pbs_editor.ui.widgets',
-   'C:\\Users\\PETER\\Desktop\\pbs_editor\\pbs_editor\\ui\\widgets.py',
+   'C:\\Users\\PETER\\Desktop\\pbs_editor (tabs '
+   'removed)\\pbs_editor\\pbs_editor\\ui\\widgets.py',
    'PYMODULE'),
   ('pbs_editor.validation',
-   'C:\\Users\\PETER\\Desktop\\pbs_editor\\pbs_editor\\validation.py',
+   'C:\\Users\\PETER\\Desktop\\pbs_editor (tabs '
+   'removed)\\pbs_editor\\pbs_editor\\validation.py',
    'PYMODULE'),
   ('pbs_editor.workspace',
-   'C:\\Users\\PETER\\Desktop\\pbs_editor\\pbs_editor\\workspace.py',
+   'C:\\Users\\PETER\\Desktop\\pbs_editor (tabs '
+   'removed)\\pbs_editor\\pbs_editor\\workspace.py',
    'PYMODULE'),
   ('pickle', 'C:\\Python315\\Lib\\pickle.py', 'PYMODULE'),
   ('pkgutil', 'C:\\Python315\\Lib\\pkgutil.py', 'PYMODULE'),
