@@ -77,3 +77,5 @@ Set the environment variable `PBS_DIR` to a real PBS folder to also run the roun
 Tags: Pokemon Essentials, Pokémon Essentials, PBS, Editor, PBS Editor, v22, items.txt, items, move.txt, moves,
 regional_dexes.txt, regional_dexes, trainer_type.txt, trainer_types, trainers.txt, trainers, types.txt, types,
 version 22, version, 22
+
+Not affiliated with Pokémon Essentials, Gotcha Gotcha Games, or The Pokémon Company.
